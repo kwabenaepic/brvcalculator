@@ -1,7 +1,7 @@
 import { getNetworkStateAsync, NetworkStateType } from 'expo-network';
 
 import type { CalibrationPoint } from '@/utils/calibration';
-import { cacheVehicle, readCachedVehicle, replaceCachedVehicles } from '@/utils/vehicle-cache';
+import { cacheVehicle, readCachedVehicle, removeCachedVehicle, replaceCachedVehicles } from '@/utils/vehicle-cache';
 import { isSupabaseConfigured, supabase } from '@/utils/supabase-client';
 
 export type CompartmentCalibration = {
@@ -143,6 +143,32 @@ export async function upsertVehicle(
   }
 
   await cacheVehicle(key, details);
+  return { status: 'ok' };
+}
+
+export type DeleteVehicleOutcome = { status: 'ok' } | { status: 'error'; message: string };
+
+/** Deletes a vehicle's record. The database only allows this for admins (0007_vehicle_delete.sql). */
+export async function deleteVehicle(regNumber: string): Promise<DeleteVehicleOutcome> {
+  if (!isSupabaseConfigured || !supabase) {
+    return { status: 'error', message: 'Vehicle data isn’t set up for this app yet.' };
+  }
+
+  const key = normalizeRegNumber(regNumber);
+  // Row level security doesn't report a refused delete as an error, it just
+  // matches no rows — so ask for the deleted row back to know it happened.
+  const { data, error } = await supabase.from('vehicles').delete().eq('reg_number', key).select('reg_number');
+  if (error) {
+    return { status: 'error', message: `Couldn't delete: ${error.message}` };
+  }
+  if (data.length === 0) {
+    return {
+      status: 'error',
+      message: 'Nothing was deleted — the vehicle is already gone, or this account isn’t allowed to delete vehicles.',
+    };
+  }
+
+  await removeCachedVehicle(key);
   return { status: 'ok' };
 }
 

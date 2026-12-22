@@ -56,7 +56,7 @@ export function VehicleInfoSection({
           label="Reg. Number"
           value={regNumber}
           onChangeText={onChangeRegNumber}
-          placeholder="Reg. Number"
+          placeholder="e.g. GN5285-26"
           autoCapitalize="characters"
           compact
         />

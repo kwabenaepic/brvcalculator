@@ -36,8 +36,7 @@ export default function SignInScreen() {
     if (isAdmin) {
       router.replace('/admin-vehicles');
     } else {
-      setErrorMessage('This account doesn’t have admin access.');
-      signOut();
+      signOut().then(() => setErrorMessage('This account doesn’t have admin access.'));
     }
   }, [session, isAdmin, isCheckingAdmin, router, signOut]);
 

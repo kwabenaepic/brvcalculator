@@ -56,8 +56,16 @@ export function useVehicleList() {
   }, [search, expiry, loadFirstPage]);
 
   useEffect(() => {
-    loadCounts();
-  }, [loadCounts]);
+    let cancelled = false;
+    countVehicles().then((result) => {
+      if (!cancelled) {
+        setCounts(result);
+      }
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   const loadMore = async () => {
     if (isLoadingMore || vehicles.length >= total) {

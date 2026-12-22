@@ -41,7 +41,7 @@ export function validateVehicleForm(input: VehicleFormInput): VehicleFormValidat
     return { status: 'invalid', message: 'Bulk No is required.' };
   }
   if (!isValidIsoDate(expiryDate)) {
-    return { status: 'invalid', message: 'Expiry Date must be a real date in YYYY-MM-DD format.' };
+    return { status: 'invalid', message: 'Pick an Expiry Date.' };
   }
 
   const compartments: VehicleDetails['compartments'] = [];

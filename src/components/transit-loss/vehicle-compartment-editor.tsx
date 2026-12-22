@@ -130,10 +130,10 @@ export function VehicleCompartmentEditor({
                 #
               </ThemedText>
               <ThemedText type="small" themeColor="textSecondary" style={styles.headerCell}>
-                Ullage (cm)
+                Capacity (L)
               </ThemedText>
               <ThemedText type="small" themeColor="textSecondary" style={styles.headerCell}>
-                Capacity (L)
+                Ullage (cm)
               </ThemedText>
               <View style={styles.removeCell} />
             </View>
@@ -144,21 +144,21 @@ export function VehicleCompartmentEditor({
                 </ThemedText>
                 <TextInput
                   style={cellStyle}
-                  value={point.ullageCm}
-                  onChangeText={(text) => onChangePoint(pointIndex, { ullageCm: text })}
-                  keyboardType="decimal-pad"
-                  placeholder="0"
-                  placeholderTextColor={theme.textSecondary}
-                  accessibilityLabel={`Compartment ${index + 1} point ${pointIndex + 1} ullage in centimetres`}
-                />
-                <TextInput
-                  style={cellStyle}
                   value={point.capacityLiters}
                   onChangeText={(text) => onChangePoint(pointIndex, { capacityLiters: text })}
                   keyboardType="decimal-pad"
                   placeholder="0"
                   placeholderTextColor={theme.textSecondary}
                   accessibilityLabel={`Compartment ${index + 1} point ${pointIndex + 1} capacity in litres`}
+                />
+                <TextInput
+                  style={cellStyle}
+                  value={point.ullageCm}
+                  onChangeText={(text) => onChangePoint(pointIndex, { ullageCm: text })}
+                  keyboardType="decimal-pad"
+                  placeholder="0"
+                  placeholderTextColor={theme.textSecondary}
+                  accessibilityLabel={`Compartment ${index + 1} point ${pointIndex + 1} ullage in centimetres`}
                 />
                 <View style={styles.removeCell}>
                   {points.length > 1 ? (

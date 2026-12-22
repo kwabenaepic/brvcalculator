@@ -1,7 +1,13 @@
 import { useState } from 'react';
 
 import type { CertificateScan } from '@/utils/certificate-scan';
-import { lookupVehicleByRegNumber, upsertVehicle, type VehicleDetails } from '@/utils/vehicle-lookup';
+import {
+  deleteVehicle,
+  lookupVehicleByRegNumber,
+  normalizeRegNumber,
+  upsertVehicle,
+  type VehicleDetails,
+} from '@/utils/vehicle-lookup';
 import { validateVehicleForm } from '@/utils/vehicle-form-validation';
 
 export type CompartmentPointForm = { ullageCm: string; capacityLiters: string };
@@ -55,6 +61,12 @@ export function useVehicleAdminForm() {
   const [saveStatus, setSaveStatus] = useState<SaveStatus>('idle');
   const [saveError, setSaveError] = useState<string | null>(null);
   const [scanWarnings, setScanWarnings] = useState<string[]>([]);
+  // The record last found on file. Deleting targets this, not the reg number
+  // input, which can be edited after loading.
+  const [foundRegNumber, setFoundRegNumber] = useState('');
+  const [isDeleting, setIsDeleting] = useState(false);
+  const [deleteError, setDeleteError] = useState<string | null>(null);
+  const [deletedRegNumber, setDeletedRegNumber] = useState<string | null>(null);
 
   const clearDetails = () => {
     setCertNoInput('');
@@ -64,6 +76,7 @@ export function useVehicleAdminForm() {
     setSaveStatus('idle');
     setSaveError(null);
     setScanWarnings([]);
+    setDeletedRegNumber(null);
   };
 
   const startNewVehicle = () => {
@@ -97,6 +110,7 @@ export function useVehicleAdminForm() {
     setBulkNoInput(details.bulkNo);
     setExpiryDateInput(details.expiryDate);
     setCompartments(toCompartmentForms(details));
+    setFoundRegNumber(normalizeRegNumber(regNumber));
     setLoadStatus('found');
   };
 
@@ -123,6 +137,7 @@ export function useVehicleAdminForm() {
     }
     setLoadStatus('loading');
     const outcome = await lookupVehicleByRegNumber(scan.regNumber);
+    setFoundRegNumber(outcome.status === 'found' ? normalizeRegNumber(scan.regNumber) : '');
     setLoadStatus(outcome.status === 'found' ? 'found' : outcome.status === 'not-found' ? 'not-found' : 'idle');
   };
 
@@ -172,12 +187,13 @@ export function useVehicleAdminForm() {
     );
   };
 
-  const save = async () => {
+  /** Saves the form. Resolves to whether the vehicle was saved. */
+  const save = async (): Promise<boolean> => {
     const validation = validateVehicleForm({ certNoInput, bulkNoInput, expiryDateInput, compartments });
     if (validation.status === 'invalid') {
       setSaveStatus('invalid');
       setSaveError(validation.message);
-      return;
+      return false;
     }
 
     setSaveStatus('saving');
@@ -187,6 +203,30 @@ export function useVehicleAdminForm() {
       setSaveError(outcome.message);
     }
     setSaveStatus(outcome.status === 'ok' ? 'saved' : outcome.status);
+    return outcome.status === 'ok';
+  };
+
+  /** Deletes the loaded vehicle and empties the form. Resolves to whether it was deleted. */
+  const deleteLoaded = async (): Promise<boolean> => {
+    setIsDeleting(true);
+    setDeleteError(null);
+    const outcome = await deleteVehicle(foundRegNumber);
+    setIsDeleting(false);
+    if (outcome.status === 'error') {
+      setDeleteError(outcome.message);
+      return false;
+    }
+    startNewVehicle();
+    setDeletedRegNumber(foundRegNumber);
+    return true;
+  };
+
+  const clearDeleteError = () => setDeleteError(null);
+
+  /** Clears the outcome of the last save once the user has acknowledged it. */
+  const dismissSaveStatus = () => {
+    setSaveStatus('idle');
+    setSaveError(null);
   };
 
   return {
@@ -214,5 +254,13 @@ export function useVehicleAdminForm() {
     saveStatus,
     saveError,
     save,
+    dismissSaveStatus,
+    /** Reg number of the saved record in the form, or null when it isn't one. */
+    loadedRegNumber: loadStatus === 'found' ? foundRegNumber : null,
+    deleteLoaded,
+    isDeleting,
+    deleteError,
+    clearDeleteError,
+    deletedRegNumber,
   };
 }

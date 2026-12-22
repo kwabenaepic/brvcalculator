@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useRef, useState } from 'react';
 import {
   KeyboardAvoidingView,
   Platform,
@@ -10,14 +10,17 @@ import {
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { DateField } from '@/components/date-field';
 import { NavButton } from '@/components/nav-button';
 import { LabeledTextInput } from '@/components/labeled-text-input';
+import { MessageModal } from '@/components/message-modal';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { SectionCard } from '@/components/transit-loss/section-card';
 import { VehicleCompartmentEditor } from '@/components/transit-loss/vehicle-compartment-editor';
 import { VehicleList } from '@/components/transit-loss/vehicle-list';
 import { MaxContentWidth, Spacing, type ThemeColor } from '@/constants/theme';
+import { useSession } from '@/hooks/use-session';
 import { useTheme } from '@/hooks/use-theme';
 import { useVehicleList } from '@/hooks/use-vehicle-list';
 import { scanCertificate } from '@/utils/certificate-scan';
@@ -27,6 +30,10 @@ import {
   type LoadStatus,
   type SaveStatus,
 } from '@/hooks/use-vehicle-admin-form';
+
+// Certificate scanning is switched off for now. Set to true to bring back the
+// Scan Certificate button; the scanning code itself is unchanged.
+const SCAN_ENABLED = false;
 
 function loadStatusMessage(status: LoadStatus): string | null {
   switch (status) {
@@ -43,8 +50,6 @@ function loadStatusMessage(status: LoadStatus): string | null {
 
 function saveStatusMessage(status: SaveStatus, error: string | null): string | null {
   switch (status) {
-    case 'saved':
-      return 'Saved — this vehicle can now be looked up in the calculator.';
     case 'invalid':
       return error;
     case 'error':
@@ -57,9 +62,6 @@ function saveStatusMessage(status: SaveStatus, error: string | null): string | n
 }
 
 function saveStatusColor(status: SaveStatus): ThemeColor {
-  if (status === 'saved') {
-    return 'positive';
-  }
   return status === 'invalid' || status === 'error' ? 'negative' : 'textSecondary';
 }
 
@@ -82,20 +84,18 @@ export default function AdminVehiclesScreen() {
   const [isScanning, setIsScanning] = useState(false);
   const [scanError, setScanError] = useState<string | null>(null);
   const [hasScan, setHasScan] = useState(false);
+  const [isConfirmingDelete, setIsConfirmingDelete] = useState(false);
+  const { isAdmin } = useSession();
   const vehicleList = useVehicleList();
   const scrollRef = useRef<ScrollView>(null);
   const formY = useRef(0);
 
   // A save may add a new vehicle or change an expiry date shown in the list.
-  // Read refresh through a ref so this fires once per save, not again each
-  // time the search text (and so the refresh function) changes.
-  const refreshListRef = useRef(vehicleList.refresh);
-  refreshListRef.current = vehicleList.refresh;
-  useEffect(() => {
-    if (form.saveStatus === 'saved') {
-      refreshListRef.current();
+  const onSave = async () => {
+    if (await form.save()) {
+      vehicleList.refresh();
     }
-  }, [form.saveStatus]);
+  };
 
   const onSelectVehicle = (regNumber: string) => {
     setHasScan(false);
@@ -128,6 +128,20 @@ export default function AdminVehiclesScreen() {
     form.loadExisting();
   };
 
+  const onAskDelete = () => {
+    form.clearDeleteError();
+    setIsConfirmingDelete(true);
+  };
+
+  const onConfirmDelete = async () => {
+    if (await form.deleteLoaded()) {
+      setIsConfirmingDelete(false);
+      setHasScan(false);
+      setScanError(null);
+      vehicleList.refresh();
+    }
+  };
+
   const vehicleListProps = {
     list: vehicleList,
     selectedRegNumber: form.loadStatus === 'found' ? form.regNumberInput : '',
@@ -140,7 +154,8 @@ export default function AdminVehiclesScreen() {
   const canLoad = !isLoading && hasRegNumber;
   const canSave = !isSaving && hasRegNumber;
   const loadMessage = loadStatusMessage(form.loadStatus);
-  const saveMessage = saveStatusMessage(form.saveStatus, form.saveError) ?? (hasRegNumber ? null : 'Enter a reg number to save.');
+  const emptyFormMessage = form.deletedRegNumber ? `Deleted ${form.deletedRegNumber}.` : 'Enter a reg number to save.';
+  const saveMessage = saveStatusMessage(form.saveStatus, form.saveError) ?? (hasRegNumber ? null : emptyFormMessage);
 
   return (
     <KeyboardAvoidingView
@@ -169,18 +184,20 @@ export default function AdminVehiclesScreen() {
 
               <ThemedView style={isWide ? styles.introRow : styles.introStacked}>
                 <View style={styles.introButtons}>
-                  <Pressable
-                    onPress={onScan}
-                    disabled={isScanning}
-                    style={({ pressed }) => [
-                      styles.secondaryButton,
-                      { backgroundColor: theme.accent },
-                      (pressed || isScanning) && styles.buttonPressed,
-                    ]}>
-                    <ThemedText type="smallBold" style={styles.saveButtonText}>
-                      {isScanning ? 'Reading certificate…' : 'Scan Certificate'}
-                    </ThemedText>
-                  </Pressable>
+                  {SCAN_ENABLED ? (
+                    <Pressable
+                      onPress={onScan}
+                      disabled={isScanning}
+                      style={({ pressed }) => [
+                        styles.secondaryButton,
+                        { backgroundColor: theme.accent },
+                        (pressed || isScanning) && styles.buttonPressed,
+                      ]}>
+                      <ThemedText type="smallBold" style={styles.saveButtonText}>
+                        {isScanning ? 'Reading certificate…' : 'Scan Certificate'}
+                      </ThemedText>
+                    </Pressable>
+                  ) : null}
                   <Pressable
                     onPress={onNewVehicle}
                     disabled={isScanning}
@@ -194,7 +211,7 @@ export default function AdminVehiclesScreen() {
                   </Pressable>
                 </View>
                 <ThemedText type="small" themeColor="textSecondary" style={isWide ? styles.introText : undefined}>
-                  {`Scan a photo or PDF of the calibration certificate to fill the form, or type the details in. To edit a saved vehicle, tap it in the list ${isWide ? 'on the left' : 'below'}.`}
+                  {`${SCAN_ENABLED ? 'Scan a photo or PDF of the calibration certificate to fill the form, or type the details in.' : 'Type in the details from the calibration certificate.'} To edit a saved vehicle, tap it in the list ${isWide ? 'on the left' : 'below'}.`}
                 </ThemedText>
               </ThemedView>
 
@@ -266,13 +283,7 @@ export default function AdminVehiclesScreen() {
                     <LabeledTextInput label="Bulk No" value={form.bulkNoInput} onChangeText={form.setBulkNoInput} />
                   </View>
                   <View style={isWide ? styles.field : undefined}>
-                    <LabeledTextInput
-                      label="Expiry Date"
-                      value={form.expiryDateInput}
-                      onChangeText={form.setExpiryDateInput}
-                      placeholder="YYYY-MM-DD"
-                      keyboardType="numbers-and-punctuation"
-                    />
+                    <DateField label="Expiry Date" value={form.expiryDateInput} onChange={form.setExpiryDateInput} />
                   </View>
                 </View>
               </SectionCard>
@@ -309,6 +320,22 @@ export default function AdminVehiclesScreen() {
                   </ThemedText>
                 </Pressable>
               </SectionCard>
+
+              {isAdmin && form.loadedRegNumber ? (
+                <Pressable
+                  onPress={onAskDelete}
+                  disabled={isSaving}
+                  accessibilityRole="button"
+                  style={({ pressed }) => [
+                    styles.deleteButton,
+                    { backgroundColor: theme.surface, borderColor: theme.negative },
+                    (pressed || isSaving) && styles.buttonPressed,
+                  ]}>
+                  <ThemedText type="smallBold" themeColor="negative">
+                    {`Delete ${form.loadedRegNumber}`}
+                  </ThemedText>
+                </Pressable>
+              ) : null}
             </ThemedView>
           </ScrollView>
 
@@ -321,7 +348,7 @@ export default function AdminVehiclesScreen() {
                 {saveMessage ?? ''}
               </ThemedText>
               <Pressable
-                onPress={form.save}
+                onPress={onSave}
                 disabled={!canSave}
                 style={({ pressed }) => [
                   styles.saveButton,
@@ -336,6 +363,22 @@ export default function AdminVehiclesScreen() {
           </ThemedView>
         </View>
       </View>
+      <MessageModal
+        visible={form.saveStatus === 'saved'}
+        title="Saved"
+        message="This vehicle can now be looked up in the calculator."
+        onClose={form.dismissSaveStatus}
+      />
+      <MessageModal
+        visible={isConfirmingDelete}
+        title={`Delete ${form.loadedRegNumber ?? 'vehicle'}?`}
+        titleColor="negative"
+        message="Its calibration data will be permanently removed and it can no longer be looked up in the calculator. Saved history records are kept."
+        error={form.deleteError}
+        onClose={() => setIsConfirmingDelete(false)}
+        destructiveAction={{ label: form.isDeleting ? 'Deleting…' : 'Delete', onPress: onConfirmDelete }}
+        isBusy={form.isDeleting}
+      />
     </KeyboardAvoidingView>
   );
 }
@@ -425,6 +468,12 @@ const styles = StyleSheet.create({
   addCompartmentButton: {
     borderWidth: 1,
     borderStyle: 'dashed',
+    borderRadius: Spacing.two,
+    paddingVertical: Spacing.two,
+    alignItems: 'center',
+  },
+  deleteButton: {
+    borderWidth: 1,
     borderRadius: Spacing.two,
     paddingVertical: Spacing.two,
     alignItems: 'center',

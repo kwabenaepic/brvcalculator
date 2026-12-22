@@ -24,11 +24,11 @@ const SessionContext = createContext<SessionContextValue>({
 export function SessionProvider({ children }: PropsWithChildren) {
   const [session, setSession] = useState<Session | null>(null);
   const [adminCheck, setAdminCheck] = useState<{ userId: string; isAdmin: boolean } | null>(null);
-  const [isLoading, setIsLoading] = useState(true);
+  // Without Supabase configured there is no session to wait for.
+  const [isLoading, setIsLoading] = useState(Boolean(supabase));
 
   useEffect(() => {
     if (!supabase) {
-      setIsLoading(false);
       return;
     }
 

@@ -45,6 +45,15 @@ export async function cacheVehicle(normalizedRegNumber: string, details: Vehicle
   }
 }
 
+/** Drops one device copy, so a deleted vehicle can't be used offline. Best effort. */
+export async function removeCachedVehicle(normalizedRegNumber: string): Promise<void> {
+  try {
+    await AsyncStorage.removeItem(cacheKey(normalizedRegNumber));
+  } catch {
+    // The next full download removes it.
+  }
+}
+
 /**
  * Replaces the device copies with a complete download from the server.
  * Vehicles no longer on the server are removed, so a deleted vehicle can't be

@@ -7,6 +7,7 @@ import { SummaryRow } from '@/components/transit-loss/summary-row';
 import { Colors, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import type { TransitLossRecord } from '@/utils/history';
+import { observedDiffLabel } from '@/utils/transit-loss';
 
 export type HistoryRecordCardProps = {
   record: TransitLossRecord;
@@ -50,7 +51,7 @@ export function HistoryRecordCard({ record, note }: HistoryRecordCardProps) {
           <SummaryRow label="Bulk No" value={record.bulkNo} />
           <SummaryRow label="Total Loaded" value={record.totalLoaded} unit="L" />
           <SummaryRow label="Total Received" value={record.totalReceived} unit="L" />
-          <SummaryRow label="Observed Difference" value={record.observedDiff} unit="L" colorBySign />
+          <SummaryRow label={observedDiffLabel(record.observedDiff)} value={record.observedDiff} unit="L" colorBySign />
           <SummaryRow label="Loaded Volume @15°C" value={record.loadedVolumeAt15} unit="L" />
           <SummaryRow label="Received Volume @15°C" value={record.receivedVolumeAt15} unit="L" />
           <SummaryRow label="Loss @15°C" value={record.lossAt15} unit="L" emphasize />

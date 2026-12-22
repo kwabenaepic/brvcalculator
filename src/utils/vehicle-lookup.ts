@@ -1,7 +1,13 @@
 import { getNetworkStateAsync, NetworkStateType } from 'expo-network';
 
 import type { CalibrationPoint } from '@/utils/calibration';
-import { cacheVehicle, readCachedVehicle, removeCachedVehicle, replaceCachedVehicles } from '@/utils/vehicle-cache';
+import {
+  cacheVehicle,
+  listCachedRegNumbers,
+  readCachedVehicle,
+  removeCachedVehicle,
+  replaceCachedVehicles,
+} from '@/utils/vehicle-cache';
 import { isSupabaseConfigured, supabase } from '@/utils/supabase-client';
 
 export type CompartmentCalibration = {
@@ -341,4 +347,52 @@ export async function countVehicles(): Promise<VehicleCounts | null> {
     'due-soon': results[2].count ?? 0,
     valid: results[3].count ?? 0,
   };
+}
+
+/** Puts reg numbers that start with the typed text ahead of ones that only contain it. */
+function rankSuggestions(regNumbers: string[], key: string, limit: number): string[] {
+  return regNumbers
+    .filter((regNumber) => regNumber.includes(key))
+    .sort((a, b) => Number(b.startsWith(key)) - Number(a.startsWith(key)) || a.localeCompare(b))
+    .slice(0, limit);
+}
+
+/**
+ * Saved reg numbers containing the typed text, for the calculator's
+ * autocomplete. Asks the server (reg numbers only, from vehicle_summaries);
+ * offline or on any error, falls back to the vehicles saved on this device.
+ */
+export async function suggestRegNumbers(text: string, limit = 6): Promise<string[]> {
+  const key = normalizeRegNumber(text).replace(/[%_\\]/g, '');
+  if (!key) {
+    return [];
+  }
+
+  if (isSupabaseConfigured && supabase && !(await isDefinitelyOffline())) {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), LOOKUP_TIMEOUT_MS);
+    try {
+      // Fetch a few extra so prefix matches can be ranked first.
+      const { data, error } = await supabase
+        .from('vehicle_summaries')
+        .select('reg_number')
+        .ilike('reg_number', `%${key}%`)
+        .order('reg_number')
+        .limit(limit * 4)
+        .abortSignal(controller.signal);
+      if (!error && Array.isArray(data)) {
+        return rankSuggestions(
+          (data as { reg_number: string }[]).map((row) => row.reg_number),
+          key,
+          limit,
+        );
+      }
+    } catch {
+      // Fall through to the device copies.
+    } finally {
+      clearTimeout(timer);
+    }
+  }
+
+  return rankSuggestions(await listCachedRegNumbers(), key, limit);
 }

@@ -32,9 +32,11 @@ export function useTransitLossCalculator() {
   const [receivedTemperatureInput, setReceivedTemperatureInput] = useState('');
   const [receivedDensityInput, setReceivedDensityInput] = useState('');
 
-  const lookupVehicle = async () => {
+  /** Looks up the typed reg number, or `regNumber` when one is picked from the suggestions. */
+  const lookupVehicle = async (regNumber: string = regNumberInput) => {
+    setRegNumberInput(regNumber);
     setVehicleLookupStatus('loading');
-    const outcome = await lookupVehicleByRegNumber(regNumberInput);
+    const outcome = await lookupVehicleByRegNumber(regNumber);
 
     const details = outcome.status === 'found' ? outcome.details : null;
     setVehicleDetails(details);

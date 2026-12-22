@@ -114,3 +114,14 @@ export function computeTransitLossSummary(input: {
     lossAt15,
   };
 }
+
+/**
+ * Label for the observed difference (received minus loaded): a gain when more
+ * arrived than was loaded, a loss when less did.
+ */
+export function observedDiffLabel(observedDiff: number | null): string {
+  if (observedDiff === null || observedDiff === 0) {
+    return 'Observed Difference';
+  }
+  return observedDiff > 0 ? 'Ullage Gain' : 'Ullage Loss';
+}

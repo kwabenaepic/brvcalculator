@@ -75,6 +75,16 @@ export async function replaceCachedVehicles(vehicles: Map<string, VehicleDetails
   await AsyncStorage.setItem(FULL_DOWNLOAD_KEY, savedAt);
 }
 
+/** Reg numbers of every vehicle saved on this device, for offline suggestions. */
+export async function listCachedRegNumbers(): Promise<string[]> {
+  try {
+    const keys = await AsyncStorage.getAllKeys();
+    return keys.filter((key) => key.startsWith(KEY_PREFIX)).map((key) => key.slice(KEY_PREFIX.length));
+  } catch {
+    return [];
+  }
+}
+
 /** When every vehicle was last downloaded to this device, or null if never. */
 export async function readLastFullDownloadAt(): Promise<string | null> {
   try {

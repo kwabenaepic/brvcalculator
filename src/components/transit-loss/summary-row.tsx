@@ -10,6 +10,8 @@ export type SummaryRowProps = {
   unit?: string;
   emphasize?: boolean;
   colorBySign?: boolean;
+  /** Text 2 points larger than the standard row (16 instead of 14). */
+  large?: boolean;
 };
 
 export function SummaryRow({
@@ -18,6 +20,7 @@ export function SummaryRow({
   unit,
   emphasize = false,
   colorBySign = false,
+  large = false,
 }: SummaryRowProps) {
   const theme = useTheme();
 
@@ -35,12 +38,12 @@ export function SummaryRow({
 
   return (
     <View style={styles.row}>
-      <ThemedText type="small" themeColor="textSecondary">
+      <ThemedText type="small" themeColor="textSecondary" style={large ? styles.large : undefined}>
         {label}
       </ThemedText>
       <ThemedText
         type={emphasize ? 'smallBold' : 'small'}
-        style={valueColor ? { color: valueColor } : undefined}>
+        style={[large && styles.large, valueColor ? { color: valueColor } : undefined]}>
         {displayValue}
       </ThemedText>
     </View>
@@ -48,6 +51,10 @@ export function SummaryRow({
 }
 
 const styles = StyleSheet.create({
+  large: {
+    fontSize: 16,
+    lineHeight: 22,
+  },
   row: {
     flexDirection: 'row',
     justifyContent: 'space-between',

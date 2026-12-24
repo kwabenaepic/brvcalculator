@@ -7,6 +7,7 @@ import { Spacing, type ThemeColor } from '@/constants/theme';
 import type { useVehicleList } from '@/hooks/use-vehicle-list';
 import { useTheme } from '@/hooks/use-theme';
 import { DUE_SOON_DAYS, normalizeRegNumber, type ExpiryFilter } from '@/utils/vehicle-lookup';
+import { formatLitersGrouped } from '@/utils/transit-loss';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 // In the compact (phone) layout the list scrolls inside a box this tall —
@@ -151,7 +152,7 @@ export function VehicleList({ list, selectedRegNumber, onSelect, variant }: Vehi
             the full width of the first, even in the narrow sidebar. */}
         <View style={styles.rowBottom}>
           <ThemedText type="small" themeColor="textSecondary" style={styles.details} numberOfLines={1}>
-            {`${vehicle.compartmentCount} comp. · ${vehicle.totalNominalLiters.toLocaleString()} L`}
+            {`${vehicle.compartmentCount} comp. · ${formatLitersGrouped(vehicle.totalNominalLiters)} L`}
           </ThemedText>
           <ThemedText type="small" themeColor={expiry.color}>
             {expiry.label}

@@ -7,6 +7,7 @@ import { ThemedView } from '@/components/themed-view';
 import { Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { parsePastedPoints, type CompartmentPointForm } from '@/hooks/use-vehicle-admin-form';
+import { formatLitersGrouped } from '@/utils/transit-loss';
 
 export type VehicleCompartmentEditorProps = {
   index: number;
@@ -25,7 +26,7 @@ export type VehicleCompartmentEditorProps = {
 function summarize(nominalCapacityLiters: string, points: CompartmentPointForm[]): string {
   const nominal = Number(nominalCapacityLiters);
   const filledPoints = points.filter((point) => point.ullageCm.trim() || point.capacityLiters.trim()).length;
-  const capacity = nominalCapacityLiters.trim() && !Number.isNaN(nominal) ? `${nominal.toLocaleString()} L` : 'No capacity';
+  const capacity = nominalCapacityLiters.trim() && !Number.isNaN(nominal) ? `${formatLitersGrouped(nominal)} L` : 'No capacity';
   return `${capacity} · ${filledPoints} ${filledPoints === 1 ? 'point' : 'points'}`;
 }
 

@@ -2,15 +2,16 @@ import { useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import { LabeledTextInput } from '@/components/labeled-text-input';
+import { SuggestionList } from '@/components/suggestion-list';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { SectionCard } from '@/components/transit-loss/section-card';
 import { SummaryRow } from '@/components/transit-loss/summary-row';
 import { Spacing } from '@/constants/theme';
-import { useRegNumberSuggestions } from '@/hooks/use-reg-number-suggestions';
+import { useSuggestions } from '@/hooks/use-suggestions';
 import { useTheme } from '@/hooks/use-theme';
 import type { VehicleDataSource, VehicleLookupStatus } from '@/hooks/use-transit-loss-calculator';
-import { normalizeRegNumber, type VehicleDetails } from '@/utils/vehicle-lookup';
+import { normalizeRegNumber, suggestRegNumbers, type VehicleDetails } from '@/utils/vehicle-lookup';
 
 export type VehicleInfoSectionProps = {
   regNumber: string;
@@ -49,7 +50,7 @@ export function VehicleInfoSection({
   // Suggestions show while typing and close once a lookup starts, until the
   // reg number is edited again.
   const [isTyping, setIsTyping] = useState(false);
-  const suggestions = useRegNumberSuggestions(regNumber, isTyping).filter(
+  const suggestions = useSuggestions(regNumber, isTyping, suggestRegNumbers).filter(
     (suggestion) => suggestion !== normalizeRegNumber(regNumber),
   );
 
@@ -97,35 +98,12 @@ export function VehicleInfoSection({
           </Pressable>
         </View>
 
-        {suggestions.length > 0 ? (
-          <View
-            style={[
-              styles.suggestions,
-              {
-                backgroundColor: theme.surface,
-                borderColor: theme.inputBorder,
-              },
-            ]}
-            accessibilityLabel="Saved vehicles">
-            {suggestions.map((suggestion, index) => (
-              <Pressable
-                key={suggestion}
-                onPress={() => lookup(suggestion)}
-                accessibilityRole="button"
-                accessibilityLabel={`Look up ${suggestion}`}
-                style={({ pressed }) => [
-                  styles.suggestion,
-                  index > 0 && {
-                    borderTopWidth: 1,
-                    borderTopColor: theme.inputBorder,
-                  },
-                  pressed && { backgroundColor: theme.backgroundSelected },
-                ]}>
-                <ThemedText>{suggestion}</ThemedText>
-              </Pressable>
-            ))}
-          </View>
-        ) : null}
+        <SuggestionList
+          suggestions={suggestions}
+          onPick={(suggestion) => lookup(suggestion)}
+          accessibilityLabel="Saved vehicles"
+          itemAccessibilityLabel={(suggestion) => `Look up ${suggestion}`}
+        />
       </View>
 
       <SummaryRow label="Cert No" value={fallbackText ?? vehicleDetails?.certNo ?? null} />
@@ -172,23 +150,6 @@ const styles = StyleSheet.create({
   // Holds the reg row and its suggestion list, above the rows that follow.
   regField: {
     zIndex: 1,
-  },
-  // Floats over the form instead of pushing it down.
-  suggestions: {
-    position: 'absolute',
-    top: '100%',
-    left: 0,
-    right: 0,
-    marginTop: Spacing.half,
-    borderWidth: 1,
-    borderRadius: Spacing.one,
-    overflow: 'hidden',
-    elevation: 6,
-    boxShadow: '0 4px 12px rgba(0, 0, 0, 0.15)',
-  },
-  suggestion: {
-    paddingHorizontal: Spacing.two,
-    paddingVertical: Spacing.two,
   },
   warningBanner: {
     borderRadius: Spacing.two,

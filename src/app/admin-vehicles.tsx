@@ -24,6 +24,7 @@ import { useSession } from '@/hooks/use-session';
 import { useTheme } from '@/hooks/use-theme';
 import { useVehicleList } from '@/hooks/use-vehicle-list';
 import { scanCertificate } from '@/utils/certificate-scan';
+import { formatLitersGrouped } from '@/utils/transit-loss';
 import {
   useVehicleAdminForm,
   type CompartmentForm,
@@ -68,7 +69,7 @@ function saveStatusColor(status: SaveStatus): ThemeColor {
 function compartmentsTitle(compartments: CompartmentForm[]): string {
   const totalLiters = compartments.reduce((sum, compartment) => sum + (Number(compartment.nominalCapacityLiters) || 0), 0);
   const count = `Compartments (${compartments.length})`;
-  return totalLiters > 0 ? `${count} · ${totalLiters.toLocaleString()} L total` : count;
+  return totalLiters > 0 ? `${count} · ${formatLitersGrouped(totalLiters)} L total` : count;
 }
 
 // Wide enough for the sidebar beside a comfortably wide form.

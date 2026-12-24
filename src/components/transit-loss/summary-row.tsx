@@ -3,6 +3,7 @@ import { StyleSheet, View } from 'react-native';
 import { ThemedText } from '@/components/themed-text';
 import { Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
+import { formatLiters } from '@/utils/transit-loss';
 
 export type SummaryRowProps = {
   label: string;
@@ -13,6 +14,11 @@ export type SummaryRowProps = {
   /** Text 2 points larger than the standard row (16 instead of 14). */
   large?: boolean;
 };
+
+/** Litre amounts always show 2 decimal places; other values show as given. */
+function formatValue(value: number | string, unit: string | undefined): string {
+  return typeof value === 'number' && unit === 'L' ? formatLiters(value) : String(value);
+}
 
 export function SummaryRow({
   label,
@@ -31,8 +37,8 @@ export function SummaryRow({
     value === null
       ? '—'
       : isNegative
-        ? `(${Math.abs(value as number)}${unit ? ` ${unit}` : ''})`
-        : `${value}${unit ? ` ${unit}` : ''}`;
+        ? `(${formatValue(Math.abs(value as number), unit)}${unit ? ` ${unit}` : ''})`
+        : `${formatValue(value, unit)}${unit ? ` ${unit}` : ''}`;
 
   const valueColor = isNegative ? theme.negative : isPositive ? theme.positive : undefined;
 

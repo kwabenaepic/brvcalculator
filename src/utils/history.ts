@@ -296,6 +296,39 @@ export function recordMatchesSearch(record: TransitLossRecord, search: string): 
   );
 }
 
+/**
+ * Reg numbers to suggest for a history search: those in saved records that
+ * contain the typed text, ones starting with it first. Cert and bulk numbers
+ * are still searched but not suggested. Looks at the newest matching records
+ * on the server, plus records still waiting on this device to upload.
+ */
+export async function suggestHistoryRegNumbers(text: string, limit = 6): Promise<string[]> {
+  const key = normalizeRegNumber(text);
+  if (!key) {
+    return [];
+  }
+  const regNumbers = (await readPendingRecords()).map((record) => record.row.reg_number);
+
+  const pattern = regNumberPattern(key);
+  if (pattern && isSupabaseConfigured && supabase) {
+    const { data, error } = await supabase
+      .from('transit_loss_records')
+      .select('reg_number')
+      .filter('reg_number', 'imatch', pattern)
+      .order('created_at', { ascending: false })
+      .limit(50);
+    if (!error && Array.isArray(data)) {
+      regNumbers.push(...(data as { reg_number: string }[]).map((row) => row.reg_number));
+    }
+  }
+
+  // Normalised, so "GN 5285-26" and "GN5285-26" show once.
+  const matches = new Set(regNumbers.map(normalizeRegNumber).filter((regNumber) => regNumber.includes(key)));
+  return [...matches]
+    .sort((a, b) => Number(b.startsWith(key)) - Number(a.startsWith(key)) || a.localeCompare(b))
+    .slice(0, limit);
+}
+
 /** One page of saved records, newest first, optionally narrowed by a search. */
 export async function listTransitLossRecords({ search, offset, limit }: ListRecordsQuery): Promise<ListRecordsOutcome> {
   if (!isSupabaseConfigured || !supabase) {

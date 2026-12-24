@@ -7,7 +7,7 @@ import { SummaryRow } from '@/components/transit-loss/summary-row';
 import { Colors, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import type { TransitLossRecord } from '@/utils/history';
-import { observedDiffLabel } from '@/utils/transit-loss';
+import { formatLiters, observedDiffLabel } from '@/utils/transit-loss';
 
 export type HistoryRecordCardProps = {
   record: TransitLossRecord;
@@ -41,7 +41,7 @@ export function HistoryRecordCard({ record, note }: HistoryRecordCardProps) {
         <ThemedText
           type="smallBold"
           style={record.lossAt15 !== null && record.lossAt15 < 0 ? { color: theme.negative } : undefined}>
-          {record.lossAt15 === null ? '—' : `${record.lossAt15} L`}
+          {record.lossAt15 === null ? '—' : `${formatLiters(record.lossAt15)} L`}
         </ThemedText>
       </Pressable>
 

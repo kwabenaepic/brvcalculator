@@ -1,7 +1,8 @@
 import { Pressable, StyleSheet, View } from 'react-native';
 
+import { MessageModal } from '@/components/message-modal';
 import { ThemedText } from '@/components/themed-text';
-import { Spacing } from '@/constants/theme';
+import { Spacing, type ThemeColor } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import type { HistorySaveStatus } from '@/hooks/use-transit-loss-history';
 
@@ -9,27 +10,39 @@ export type SaveRecordButtonProps = {
   disabled: boolean;
   status: HistorySaveStatus;
   onPress: () => void;
+  /** Closes the save result dialog. */
+  onDismiss: () => void;
 };
 
-function statusMessage(status: HistorySaveStatus): string | null {
+type SaveResult = { title: string; titleColor: ThemeColor; message: string };
+
+function saveResult(status: HistorySaveStatus): SaveResult | null {
   switch (status) {
     case 'saved':
-      return 'Saved to history';
+      return { title: 'Record saved', titleColor: 'positive', message: 'This calculation has been saved to history.' };
     case 'queued':
-      return 'No connection — saved on this device. It will upload to history automatically when you’re back online.';
+      return {
+        title: 'Saved on this device',
+        titleColor: 'warning',
+        message: 'No connection right now. The record will upload to history automatically when you’re back online.',
+      };
     case 'error':
-      return "Couldn't save — check your connection";
+      return {
+        title: 'Couldn’t save',
+        titleColor: 'negative',
+        message: 'The record wasn’t saved. Check your connection and try again.',
+      };
     case 'not-configured':
-      return 'History isn’t set up for this app yet';
+      return { title: 'Couldn’t save', titleColor: 'negative', message: 'History isn’t set up for this app yet.' };
     default:
       return null;
   }
 }
 
-export function SaveRecordButton({ disabled, status, onPress }: SaveRecordButtonProps) {
+export function SaveRecordButton({ disabled, status, onPress, onDismiss }: SaveRecordButtonProps) {
   const theme = useTheme();
   const isSaving = status === 'saving';
-  const message = statusMessage(status);
+  const result = saveResult(status);
 
   return (
     <View style={styles.container}>
@@ -45,13 +58,13 @@ export function SaveRecordButton({ disabled, status, onPress }: SaveRecordButton
           {isSaving ? 'Saving…' : 'Save Record'}
         </ThemedText>
       </Pressable>
-      {message ? (
-        <ThemedText
-          type="small"
-          themeColor={status === 'error' || status === 'not-configured' || status === 'queued' ? 'warning' : 'textSecondary'}>
-          {message}
-        </ThemedText>
-      ) : null}
+      <MessageModal
+        visible={result !== null}
+        title={result?.title ?? ''}
+        titleColor={result?.titleColor}
+        message={result?.message ?? ''}
+        onClose={onDismiss}
+      />
     </View>
   );
 }

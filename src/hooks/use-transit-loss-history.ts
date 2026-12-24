@@ -24,7 +24,10 @@ export function useTransitLossHistory() {
     setSaveStatus(outcome.status === 'ok' ? 'saved' : outcome.status);
   }, []);
 
-  return { saveRecord, saveStatus };
+  /** Closes the save result dialog. */
+  const dismissSaveStatus = useCallback(() => setSaveStatus('idle'), []);
+
+  return { saveRecord, saveStatus, dismissSaveStatus };
 }
 
 /**

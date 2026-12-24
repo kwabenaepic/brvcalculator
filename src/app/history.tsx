@@ -1,16 +1,19 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { NavButton } from '@/components/nav-button';
+import { SuggestionList } from '@/components/suggestion-list';
 import { HistoryRecordCard } from '@/components/transit-loss/history-record-card';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { MaxContentWidth, Spacing } from '@/constants/theme';
+import { useSuggestions } from '@/hooks/use-suggestions';
 import { useTheme } from '@/hooks/use-theme';
 import { usePendingRecords } from '@/hooks/use-pending-records';
 import { useTransitLossRecords } from '@/hooks/use-transit-loss-history';
-import { mapRow, recordMatchesSearch } from '@/utils/history';
+import { mapRow, recordMatchesSearch, suggestHistoryRegNumbers } from '@/utils/history';
+import { normalizeRegNumber } from '@/utils/vehicle-lookup';
 
 function emptyStateMessage(listStatus: string, isSearching: boolean): string {
   switch (listStatus) {
@@ -32,6 +35,21 @@ export default function HistoryScreen() {
     useTransitLossRecords();
   const { pending, isUploading, uploadNow } = usePendingRecords();
   const isSearching = search.trim() !== '';
+
+  // Suggestions show while typing and close once one is picked, until the
+  // search is edited again.
+  const [isTyping, setIsTyping] = useState(false);
+  const suggestions = useSuggestions(search, isTyping, suggestHistoryRegNumbers).filter(
+    (suggestion) => suggestion !== normalizeRegNumber(search),
+  );
+  const onChangeSearch = (text: string) => {
+    setIsTyping(true);
+    setSearch(text);
+  };
+  const onPickSuggestion = (suggestion: string) => {
+    setIsTyping(false);
+    setSearch(suggestion);
+  };
 
   // When queued records finish uploading, reload so they appear in the list.
   const previousPendingCount = useRef(pending.length);
@@ -62,17 +80,29 @@ export default function HistoryScreen() {
         </ThemedText>
 
         {listStatus === 'not-configured' ? null : (
-          <TextInput
-            style={[styles.search, { color: theme.text, backgroundColor: theme.surface, borderColor: theme.inputBorder }]}
-            value={search}
-            onChangeText={setSearch}
-            placeholder="Search reg number, cert no or bulk no"
-            placeholderTextColor={theme.textSecondary}
-            autoCapitalize="characters"
-            autoCorrect={false}
-            clearButtonMode="while-editing"
-            accessibilityLabel="Search history"
-          />
+          // Raised so the suggestion list floats over the records below.
+          <View style={styles.searchField}>
+            <TextInput
+              style={[
+                styles.search,
+                { color: theme.text, backgroundColor: theme.surface, borderColor: theme.inputBorder },
+              ]}
+              value={search}
+              onChangeText={onChangeSearch}
+              placeholder="Search reg number, cert no or bulk no"
+              placeholderTextColor={theme.textSecondary}
+              autoCapitalize="characters"
+              autoCorrect={false}
+              clearButtonMode="while-editing"
+              accessibilityLabel="Search history"
+            />
+            <SuggestionList
+              suggestions={suggestions}
+              onPick={onPickSuggestion}
+              accessibilityLabel="Matching reg numbers"
+              itemAccessibilityLabel={(suggestion) => `Search for ${suggestion}`}
+            />
+          </View>
         )}
 
         {waiting.length > 0 ? (
@@ -168,6 +198,9 @@ const styles = StyleSheet.create({
   title: {
     fontSize: 28,
     lineHeight: 34,
+  },
+  searchField: {
+    zIndex: 1,
   },
   search: {
     borderWidth: 1,

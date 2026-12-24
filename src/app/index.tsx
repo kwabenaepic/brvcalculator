@@ -42,6 +42,7 @@ export default function TransitLossCalculatorScreen() {
     summary,
     saveRecord,
     saveStatus,
+    dismissSaveStatus,
   } = useTransitLossCalculator();
 
   return (
@@ -111,7 +112,12 @@ export default function TransitLossCalculatorScreen() {
             summary={summary}
           />
 
-          <SaveRecordButton disabled={!vehicleDetails} status={saveStatus} onPress={saveRecord} />
+          <SaveRecordButton
+            disabled={!vehicleDetails}
+            status={saveStatus}
+            onPress={saveRecord}
+            onDismiss={dismissSaveStatus}
+          />
         </ThemedView>
       </ScrollView>
     </KeyboardAvoidingView>

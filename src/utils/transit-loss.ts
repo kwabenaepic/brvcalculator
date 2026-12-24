@@ -22,8 +22,19 @@ export function parseOptionalDecimal(text: string): number | null {
   return text.trim() === '' || Number.isNaN(value) ? null : value;
 }
 
+/** Litres are kept to 2 decimal places (centilitres). */
 export function roundVolume(value: number): number {
-  return Math.round(value);
+  return Math.round(value * 100) / 100;
+}
+
+/** A litre amount with exactly 2 decimal places, e.g. 9000 -> "9000.00". */
+export function formatLiters(value: number): string {
+  return value.toFixed(2);
+}
+
+/** Like formatLiters, with thousands separators, e.g. 9000 -> "9,000.00". */
+export function formatLitersGrouped(value: number): string {
+  return value.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 }
 
 export function calculateCompartmentVolumes(
@@ -44,7 +55,7 @@ export function calculateCompartmentVolumes(
 }
 
 export function sumCompartmentVolumes(values: (number | null)[]): number {
-  return values.reduce<number>((sum, value) => sum + (value ?? 0), 0);
+  return roundVolume(values.reduce<number>((sum, value) => sum + (value ?? 0), 0));
 }
 
 export function calculateVolumeAt15(total: number, vcf: number | null): number | null {
@@ -58,7 +69,7 @@ export function calculateLossAt15(
   if (receivedAt15 === null || loadedAt15 === null) {
     return null;
   }
-  return Math.min(receivedAt15 - loadedAt15, 0);
+  return roundVolume(Math.min(receivedAt15 - loadedAt15, 0));
 }
 
 export function computeTransitLossSummary(input: {
@@ -81,7 +92,7 @@ export function computeTransitLossSummary(input: {
 
   const totalLoaded = sumCompartmentVolumes(loadedCompartmentVolumes);
   const totalReceived = sumCompartmentVolumes(receivedCompartmentVolumes);
-  const observedDiff = totalReceived - totalLoaded;
+  const observedDiff = roundVolume(totalReceived - totalLoaded);
 
   const loadedTemperature = parseOptionalDecimal(input.loadedTemperatureInput);
   const loadedDensity = parseOptionalDecimal(input.loadedDensityInput);

@@ -3,43 +3,53 @@ export type CalibrationPoint = {
   capacityLiters: number;
 };
 
+/** Capacity on the straight line through two points, at `ullageCm`. */
+function capacityOnLine(a: CalibrationPoint, b: CalibrationPoint, ullageCm: number): number {
+  const span = b.ullageCm - a.ullageCm;
+  if (span === 0) {
+    return a.capacityLiters;
+  }
+  const t = (ullageCm - a.ullageCm) / span;
+  return a.capacityLiters + t * (b.capacityLiters - a.capacityLiters);
+}
+
 /**
- * Piecewise-linear interpolation of capacity from a per-compartment calibration
- * table (as printed on a BRV calibration certificate). Out-of-range ullage
- * clamps to the nearest boundary point rather than extrapolating, since
- * extrapolation accuracy can't be verified and this feeds real loss accounting.
+ * Capacity for an ullage from a per-compartment calibration table (as printed
+ * on a BRV calibration certificate), by straight lines between the points.
+ * Outside the table the line through its two nearest points is extended, as
+ * in the manual calculation; never below 0 L.
  */
-export function interpolateCapacityLiters(
-  points: readonly CalibrationPoint[],
-  ullageCm: number,
-): number {
+export function interpolateCapacityLiters(points: readonly CalibrationPoint[], ullageCm: number): number {
   if (points.length === 0) {
     return 0;
   }
 
   const sorted = [...points].sort((a, b) => a.ullageCm - b.ullageCm);
-
-  if (ullageCm <= sorted[0].ullageCm) {
+  if (sorted.length === 1) {
     return sorted[0].capacityLiters;
   }
 
-  const last = sorted[sorted.length - 1];
-  if (ullageCm >= last.ullageCm) {
-    return last.capacityLiters;
+  const last = sorted.length - 1;
+  if (ullageCm < sorted[0].ullageCm) {
+    return Math.max(0, capacityOnLine(sorted[0], sorted[1], ullageCm));
+  }
+  if (ullageCm > sorted[last].ullageCm) {
+    return Math.max(0, capacityOnLine(sorted[last - 1], sorted[last], ullageCm));
   }
 
-  for (let i = 0; i < sorted.length - 1; i += 1) {
-    const lower = sorted[i];
-    const upper = sorted[i + 1];
-    if (ullageCm >= lower.ullageCm && ullageCm <= upper.ullageCm) {
-      const span = upper.ullageCm - lower.ullageCm;
-      if (span === 0) {
-        return lower.capacityLiters;
-      }
-      const t = (ullageCm - lower.ullageCm) / span;
-      return lower.capacityLiters + t * (upper.capacityLiters - lower.capacityLiters);
+  for (let i = 0; i < last; i += 1) {
+    if (ullageCm >= sorted[i].ullageCm && ullageCm <= sorted[i + 1].ullageCm) {
+      return capacityOnLine(sorted[i], sorted[i + 1], ullageCm);
     }
   }
+  return sorted[last].capacityLiters;
+}
 
-  return last.capacityLiters;
+/** The lowest and highest ullage in a table, or null for an empty one. */
+export function calibrationRange(points: readonly CalibrationPoint[]): { minCm: number; maxCm: number } | null {
+  if (points.length === 0) {
+    return null;
+  }
+  const ullages = points.map((point) => point.ullageCm);
+  return { minCm: Math.min(...ullages), maxCm: Math.max(...ullages) };
 }

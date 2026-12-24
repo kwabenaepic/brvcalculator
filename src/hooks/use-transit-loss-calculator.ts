@@ -114,5 +114,6 @@ export function useTransitLossCalculator() {
     summary,
     saveRecord,
     saveStatus: history.saveStatus,
+    dismissSaveStatus: history.dismissSaveStatus,
   };
 }

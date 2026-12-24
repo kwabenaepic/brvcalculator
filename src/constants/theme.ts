@@ -27,6 +27,7 @@ export const Colors = {
   loadedAccent: '#3c87f7',
   receivedAccent: '#e8871e',
   negative: '#D14343',
+  negativeBackground: '#FDECEC',
   positive: '#1E8E3E',
   warning: '#8A5A00',
   warningBackground: '#FDF0D5',

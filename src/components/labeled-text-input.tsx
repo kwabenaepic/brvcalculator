@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { StyleSheet, TextInput, View, type TextInputProps } from 'react-native';
 
 import { ThemedText } from '@/components/themed-text';
@@ -16,6 +17,14 @@ export type LabeledTextInputProps = {
   autoCapitalize?: TextInputProps['autoCapitalize'];
   secureTextEntry?: boolean;
   multiline?: boolean;
+  /** Lets password managers and the browser fill the field. */
+  autoComplete?: TextInputProps['autoComplete'];
+  textContentType?: TextInputProps['textContentType'];
+  returnKeyType?: TextInputProps['returnKeyType'];
+  /** Runs on the keyboard's return key (Enter on web). */
+  onSubmitEditing?: () => void;
+  /** Shown after the input, e.g. a Show/Hide button for a password. */
+  accessory?: ReactNode;
 };
 
 export function LabeledTextInput({
@@ -30,6 +39,11 @@ export function LabeledTextInput({
   autoCapitalize,
   secureTextEntry,
   multiline,
+  autoComplete,
+  textContentType,
+  returnKeyType,
+  onSubmitEditing,
+  accessory,
 }: LabeledTextInputProps) {
   const theme = useTheme();
 
@@ -59,7 +73,12 @@ export function LabeledTextInput({
           secureTextEntry={secureTextEntry}
           multiline={multiline}
           textAlignVertical={multiline ? 'top' : undefined}
+          autoComplete={autoComplete}
+          textContentType={textContentType}
+          returnKeyType={returnKeyType}
+          onSubmitEditing={onSubmitEditing}
         />
+        {accessory}
         {unit ? (
           <ThemedText type="small" themeColor="textSecondary">
             {unit}
